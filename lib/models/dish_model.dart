@@ -9,8 +9,10 @@ class DishModel {
   final int reviewCount;
   final bool isAvailable;
   final List<String> ingredients;
-  final int preparationTime;
-  final bool isTrending;
+  final int prepTime;
+  final int calories;
+  final bool isVegetarian;
+  final bool isSpicy;
 
   DishModel({
     required this.id,
@@ -19,41 +21,13 @@ class DishModel {
     required this.price,
     required this.imageUrl,
     required this.category,
-    this.rating = 0.0,
-    this.reviewCount = 0,
-    this.isAvailable = true,
-    this.ingredients = const [],
-    this.preparationTime = 15,
-    this.isTrending = false,
+    required this.rating,
+    required this.reviewCount,
+    required this.isAvailable,
+    required this.ingredients,
+    required this.prepTime,
+    required this.calories,
+    required this.isVegetarian,
+    required this.isSpicy,
   });
-
-  DishModel copyWith({
-    String? id,
-    String? name,
-    String? description,
-    double? price,
-    String? imageUrl,
-    String? category,
-    double? rating,
-    int? reviewCount,
-    bool? isAvailable,
-    List<String>? ingredients,
-    int? preparationTime,
-    bool? isTrending,
-  }) {
-    return DishModel(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      description: description ?? this.description,
-      price: price ?? this.price,
-      imageUrl: imageUrl ?? this.imageUrl,
-      category: category ?? this.category,
-      rating: rating ?? this.rating,
-      reviewCount: reviewCount ?? this.reviewCount,
-      isAvailable: isAvailable ?? this.isAvailable,
-      ingredients: ingredients ?? this.ingredients,
-      preparationTime: preparationTime ?? this.preparationTime,
-      isTrending: isTrending ?? this.isTrending,
-    );
-  }
 }

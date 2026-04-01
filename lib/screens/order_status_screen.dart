@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../config/theme.dart';
 import '../config/routes.dart';
-import '../config/constants.dart';
 import '../models/order_model.dart';
-import '../providers/orders_provider.dart';
+import '../providers/order_provider.dart';
 import '../widgets/order_timeline.dart';
+import '../widgets/custom_button.dart';
 
 class OrderStatusScreen extends StatelessWidget {
   final OrderModel order;
@@ -15,136 +15,78 @@ class OrderStatusScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final orderProvider = context.watch<OrderProvider>();
+    final currentOrder = orderProvider.getOrderById(order.id) ?? order;
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: Text('Order #${order.id.substring(order.id.length - 6)}'),
+        backgroundColor: AppTheme.backgroundColor,
+        title: const Text('Order Status'),
         leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRoutes.dashboard,
-              (route) => false,
-            );
-          },
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.dashboard,
+            (route) => false,
+          ),
         ),
       ),
-      body: Consumer<OrdersProvider>(
-        builder: (context, ordersProvider, child) {
-          final currentOrder = ordersProvider.getOrderById(order.id) ?? order;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppConstants.paddingMedium),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildStatusHeader(context, currentOrder),
-                const SizedBox(height: 32),
-                _buildTimeline(context, currentOrder),
-                const SizedBox(height: 32),
-                _buildEstimatedTime(context, currentOrder),
-                const SizedBox(height: 32),
-                _buildOrderSummary(context, currentOrder),
-                const SizedBox(height: 24),
-                if (currentOrder.canCancel)
-                  _buildCancelButton(context, ordersProvider, currentOrder),
-              ],
-            ),
-          );
-        },
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildOrderHeader(context, currentOrder),
+            const SizedBox(height: 24),
+            _buildStatusCard(context, currentOrder),
+            const SizedBox(height: 24),
+            OrderTimeline(status: currentOrder.status),
+            const SizedBox(height: 24),
+            _buildOrderDetails(context, currentOrder),
+            const SizedBox(height: 24),
+            _buildOrderItems(context, currentOrder),
+            const SizedBox(height: 24),
+            if (currentOrder.canBeCancelled)
+              CustomButton(
+                text: 'Cancel Order',
+                onPressed: () => _showCancelDialog(context, orderProvider, currentOrder),
+                backgroundColor: AppTheme.errorColor,
+              ),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildStatusHeader(BuildContext context, OrderModel currentOrder) {
+  Widget _buildOrderHeader(BuildContext context, OrderModel order) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.primaryColor.withOpacity(0.2),
-            AppTheme.primaryColor.withOpacity(0.05),
+            AppTheme.primaryColor.withOpacity(0.3),
+            AppTheme.accentColor.withOpacity(0.1),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.primaryColor.withOpacity(0.3),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: _getStatusColor(currentOrder.status).withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              _getStatusIcon(currentOrder.status),
-              size: 40,
-              color: _getStatusColor(currentOrder.status),
-            ),
-          ).animate().fadeIn().scale(),
-          const SizedBox(height: 16),
-          Text(
-            currentOrder.statusText,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: _getStatusColor(currentOrder.status),
-                  fontWeight: FontWeight.bold,
-                ),
-          ).animate(delay: 200.ms).fadeIn(),
-          const SizedBox(height: 8),
-          Text(
-            _getStatusDescription(currentOrder.status),
-            style: Theme.of(context).textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ).animate(delay: 300.ms).fadeIn(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTimeline(BuildContext context, OrderModel currentOrder) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Order Progress',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        OrderTimeline(currentStatus: currentOrder.status),
-      ],
-    ).animate(delay: 400.ms).fadeIn().slideY(begin: 0.1);
-  }
-
-  Widget _buildEstimatedTime(BuildContext context, OrderModel currentOrder) {
-    if (currentOrder.status == OrderStatus.cancelled ||
-        currentOrder.status == OrderStatus.delivered) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
+              color: AppTheme.primaryColor,
+              borderRadius: BorderRadius.circular(15),
             ),
             child: const Icon(
-              Icons.access_time,
-              color: AppTheme.primaryColor,
+              Icons.receipt_long_outlined,
+              color: Colors.white,
+              size: 30,
             ),
           ),
           const SizedBox(width: 16),
@@ -153,218 +95,317 @@ class OrderStatusScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Estimated Ready Time',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  'Order #${order.id.substring(order.id.length - 8)}',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  currentOrder.estimatedDelivery != null
-                      ? _formatTime(currentOrder.estimatedDelivery!)
-                      : '~30 minutes',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppTheme.primaryColor,
-                      ),
+                  DateFormat('MMM dd, yyyy • hh:mm a').format(order.orderTime),
+                  style: const TextStyle(color: AppTheme.textSecondary),
                 ),
               ],
             ),
           ),
         ],
       ),
-    ).animate(delay: 500.ms).fadeIn().slideY(begin: 0.1);
+    );
   }
 
-  Widget _buildOrderSummary(BuildContext context, OrderModel currentOrder) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Order Summary',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.cardColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
+  Widget _buildStatusCard(BuildContext context, OrderModel order) {
+    final statusInfo = _getStatusInfo(order.status);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Row(
             children: [
-              ...currentOrder.items.map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            image: DecorationImage(
-                              image: NetworkImage(item.dish.imageUrl),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.dish.name,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(
-                                'x${item.quantity}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Text(
-                          '${AppConstants.currency}${item.totalPrice.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: statusInfo.color.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(statusInfo.icon, color: statusInfo.color, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      statusInfo.title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: statusInfo.color,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  )),
-              const Divider(color: AppTheme.surfaceColor),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    const SizedBox(height: 4),
+                    Text(
+                      statusInfo.description,
+                      style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (order.estimatedDeliveryTime != null && order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.cardColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  const Icon(Icons.access_time, color: AppTheme.accentColor, size: 20),
+                  const SizedBox(width: 8),
                   Text(
-                    'Total',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    '${AppConstants.currency}${currentOrder.totalAmount.toStringAsFixed(2)}',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    'Estimated delivery: ${DateFormat('hh:mm a').format(order.estimatedDeliveryTime!)}',
+                    style: const TextStyle(color: AppTheme.accentColor, fontWeight: FontWeight.w500),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderDetails(BuildContext context, OrderModel order) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Delivery Details',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 16),
+          _buildDetailRow(Icons.location_on_outlined, 'Address', order.deliveryAddress),
+          const SizedBox(height: 12),
+          _buildDetailRow(Icons.payment_outlined, 'Payment', order.paymentMethod),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppTheme.textSecondary, size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(fontWeight: FontWeight.w500),
               ),
             ],
           ),
         ),
       ],
-    ).animate(delay: 600.ms).fadeIn().slideY(begin: 0.1);
+    );
   }
 
-  Widget _buildCancelButton(
-    BuildContext context,
-    OrdersProvider ordersProvider,
-    OrderModel currentOrder,
-  ) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: () => _showCancelDialog(context, ordersProvider, currentOrder),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppTheme.errorColor,
-          side: const BorderSide(color: AppTheme.errorColor),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: const Text('Cancel Order'),
+  Widget _buildOrderItems(BuildContext context, OrderModel order) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
       ),
-    ).animate(delay: 700.ms).fadeIn();
-  }
-
-  void _showCancelDialog(
-    BuildContext context,
-    OrdersProvider ordersProvider,
-    OrderModel currentOrder,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.surfaceColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: const Text('Cancel Order'),
-        content: const Text('Are you sure you want to cancel this order?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('No, Keep Order'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Order Items',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                '${order.items.length} items',
+                style: const TextStyle(color: AppTheme.textSecondary),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () async {
-              await ordersProvider.cancelOrder(currentOrder.id);
-              if (!context.mounted) return;
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.errorColor,
+          const SizedBox(height: 16),
+          ...order.items.map((item) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    image: DecorationImage(
+                      image: NetworkImage(item.dish.imageUrl),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.dish.name,
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                      Text(
+                        'x${item.quantity}',
+                        style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '\$${item.totalPrice.toStringAsFixed(2)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
             ),
-            child: const Text('Yes, Cancel'),
+          )),
+          const Divider(color: AppTheme.textSecondary),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Total',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              Text(
+                '\$${order.totalAmount.toStringAsFixed(2)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Color _getStatusColor(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.received:
-        return AppTheme.warningColor;
-      case OrderStatus.confirmed:
-        return AppTheme.accentColor;
-      case OrderStatus.preparing:
-        return AppTheme.primaryColor;
-      case OrderStatus.ready:
-        return AppTheme.successColor;
-      case OrderStatus.delivered:
-        return AppTheme.successColor;
-      case OrderStatus.cancelled:
-        return AppTheme.errorColor;
-    }
+  void _showCancelDialog(BuildContext context, OrderProvider orderProvider, OrderModel order) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.surfaceColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Cancel Order?'),
+        content: const Text('Are you sure you want to cancel this order? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep Order'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await orderProvider.cancelOrder(order.id);
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Cancel Order', style: TextStyle(color: AppTheme.errorColor)),
+          ),
+        ],
+      ),
+    );
   }
 
-  IconData _getStatusIcon(OrderStatus status) {
+  _StatusInfo _getStatusInfo(OrderStatus status) {
     switch (status) {
       case OrderStatus.received:
-        return Icons.receipt_long;
+        return _StatusInfo(
+          title: 'Order Received',
+          description: 'Your order has been received and is being processed.',
+          icon: Icons.inbox_outlined,
+          color: AppTheme.accentColor,
+        );
       case OrderStatus.confirmed:
-        return Icons.check_circle;
+        return _StatusInfo(
+          title: 'Order Confirmed',
+          description: 'Your order has been confirmed by the restaurant.',
+          icon: Icons.check_circle_outline,
+          color: AppTheme.primaryColor,
+        );
       case OrderStatus.preparing:
-        return Icons.restaurant;
+        return _StatusInfo(
+          title: 'Preparing',
+          description: 'Our chef is preparing your delicious meal.',
+          icon: Icons.restaurant_outlined,
+          color: AppTheme.warningColor,
+        );
       case OrderStatus.ready:
-        return Icons.takeout_dining;
+        return _StatusInfo(
+          title: 'Ready for Pickup',
+          description: 'Your order is ready and will be picked up soon.',
+          icon: Icons.takeout_dining_outlined,
+          color: AppTheme.successColor,
+        );
+      case OrderStatus.outForDelivery:
+        return _StatusInfo(
+          title: 'Out for Delivery',
+          description: 'Your order is on its way to you.',
+          icon: Icons.delivery_dining_outlined,
+          color: AppTheme.accentColor,
+        );
       case OrderStatus.delivered:
-        return Icons.celebration;
+        return _StatusInfo(
+          title: 'Delivered',
+          description: 'Your order has been delivered. Enjoy your meal!',
+          icon: Icons.check_circle,
+          color: AppTheme.successColor,
+        );
       case OrderStatus.cancelled:
-        return Icons.cancel;
+        return _StatusInfo(
+          title: 'Cancelled',
+          description: 'This order has been cancelled.',
+          icon: Icons.cancel_outlined,
+          color: AppTheme.errorColor,
+        );
     }
   }
+}
 
-  String _getStatusDescription(OrderStatus status) {
-    switch (status) {
-      case OrderStatus.received:
-        return 'We have received your order and are reviewing it.';
-      case OrderStatus.confirmed:
-        return 'Your order has been confirmed and will be prepared soon.';
-      case OrderStatus.preparing:
-        return 'Our chef is preparing your delicious meal.';
-      case OrderStatus.ready:
-        return 'Your order is ready for pickup!';
-      case OrderStatus.delivered:
-        return 'Thank you for dining with us!';
-      case OrderStatus.cancelled:
-        return 'This order has been cancelled.';
-    }
-  }
+class _StatusInfo {
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
 
-  String _formatTime(DateTime time) {
-    final hour = time.hour > 12 ? time.hour - 12 : time.hour;
-    final period = time.hour >= 12 ? 'PM' : 'AM';
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$hour:$minute $period';
-  }
+  _StatusInfo({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+  });
 }

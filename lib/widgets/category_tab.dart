@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
-import '../models/category_model.dart';
 
 class CategoryTab extends StatelessWidget {
-  final CategoryModel category;
+  final String label;
   final bool isSelected;
   final VoidCallback onTap;
 
   const CategoryTab({
     super.key,
-    required this.category,
+    required this.label,
     required this.isSelected,
     required this.onTap,
   });
@@ -20,41 +19,21 @@ class CategoryTab extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected ? AppTheme.primaryColor : AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected
-                ? AppTheme.primaryColor
-                : AppTheme.surfaceColor,
-            width: 2,
+            color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary.withOpacity(0.2),
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppTheme.primaryColor.withOpacity(0.3),
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
         ),
-        child: Row(
-          children: [
-            Text(
-              category.icon,
-              style: const TextStyle(fontSize: 18),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              category.name,
-              style: TextStyle(
-                color: isSelected ? Colors.white : AppTheme.textSecondary,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : AppTheme.textSecondary,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            fontSize: 14,
+          ),
         ),
       ),
     );

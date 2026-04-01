@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../models/dish_model.dart';
 import '../data/static_data.dart';
 
@@ -6,7 +6,7 @@ class FavoritesProvider with ChangeNotifier {
   final Set<String> _favoriteIds = {};
 
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
-
+  
   List<DishModel> get favoriteDishes {
     return StaticData.dishes.where((dish) => _favoriteIds.contains(dish.id)).toList();
   }
@@ -24,12 +24,12 @@ class FavoritesProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void addFavorite(String dishId) {
+  void addToFavorites(String dishId) {
     _favoriteIds.add(dishId);
     notifyListeners();
   }
 
-  void removeFavorite(String dishId) {
+  void removeFromFavorites(String dishId) {
     _favoriteIds.remove(dishId);
     notifyListeners();
   }

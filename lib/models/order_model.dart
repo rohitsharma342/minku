@@ -5,6 +5,7 @@ enum OrderStatus {
   confirmed,
   preparing,
   ready,
+  outForDelivery,
   delivered,
   cancelled,
 }
@@ -14,20 +15,20 @@ class OrderModel {
   final List<CartItemModel> items;
   final double totalAmount;
   final OrderStatus status;
-  final DateTime createdAt;
-  final DateTime? estimatedDelivery;
-  final String? deliveryAddress;
-  final String orderType;
+  final DateTime orderTime;
+  final DateTime? estimatedDeliveryTime;
+  final String deliveryAddress;
+  final String paymentMethod;
 
   OrderModel({
     required this.id,
     required this.items,
     required this.totalAmount,
-    this.status = OrderStatus.received,
-    required this.createdAt,
-    this.estimatedDelivery,
-    this.deliveryAddress,
-    this.orderType = 'Dine-in',
+    required this.status,
+    required this.orderTime,
+    this.estimatedDeliveryTime,
+    required this.deliveryAddress,
+    required this.paymentMethod,
   });
 
   OrderModel copyWith({
@@ -35,39 +36,22 @@ class OrderModel {
     List<CartItemModel>? items,
     double? totalAmount,
     OrderStatus? status,
-    DateTime? createdAt,
-    DateTime? estimatedDelivery,
+    DateTime? orderTime,
+    DateTime? estimatedDeliveryTime,
     String? deliveryAddress,
-    String? orderType,
+    String? paymentMethod,
   }) {
     return OrderModel(
       id: id ?? this.id,
       items: items ?? this.items,
       totalAmount: totalAmount ?? this.totalAmount,
       status: status ?? this.status,
-      createdAt: createdAt ?? this.createdAt,
-      estimatedDelivery: estimatedDelivery ?? this.estimatedDelivery,
+      orderTime: orderTime ?? this.orderTime,
+      estimatedDeliveryTime: estimatedDeliveryTime ?? this.estimatedDeliveryTime,
       deliveryAddress: deliveryAddress ?? this.deliveryAddress,
-      orderType: orderType ?? this.orderType,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
     );
   }
 
-  bool get canCancel => status == OrderStatus.received || status == OrderStatus.confirmed;
-
-  String get statusText {
-    switch (status) {
-      case OrderStatus.received:
-        return 'Order Received';
-      case OrderStatus.confirmed:
-        return 'Order Confirmed';
-      case OrderStatus.preparing:
-        return 'Preparing';
-      case OrderStatus.ready:
-        return 'Ready for Pickup';
-      case OrderStatus.delivered:
-        return 'Delivered';
-      case OrderStatus.cancelled:
-        return 'Cancelled';
-    }
-  }
+  bool get canBeCancelled => status == OrderStatus.received || status == OrderStatus.confirmed;
 }

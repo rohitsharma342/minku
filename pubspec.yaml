@@ -1,5 +1,5 @@
 name: minku_restaurant
-description: A restaurant ordering app for Minku.
+description: A restaurant app for browsing menu, placing orders, and making reservations.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -10,11 +10,11 @@ dependencies:
   flutter:
     sdk: flutter
   provider: ^6.1.1
-  cached_network_image: ^3.3.1
   google_fonts: ^6.1.0
-  flutter_animate: ^4.3.0
-  badges: ^3.1.2
-  intl: ^0.18.1
+  cached_network_image: ^3.3.1
+  flutter_staggered_animations: ^1.1.1
+  shimmer: ^3.0.0
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:

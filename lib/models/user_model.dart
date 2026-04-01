@@ -3,7 +3,7 @@ class UserModel {
   final String name;
   final String email;
   final String phone;
-  final String? avatarUrl;
+  final String avatarUrl;
   final List<String> addresses;
   final List<String> paymentMethods;
 
@@ -12,9 +12,9 @@ class UserModel {
     required this.name,
     required this.email,
     required this.phone,
-    this.avatarUrl,
-    this.addresses = const [],
-    this.paymentMethods = const [],
+    required this.avatarUrl,
+    required this.addresses,
+    required this.paymentMethods,
   });
 
   UserModel copyWith({

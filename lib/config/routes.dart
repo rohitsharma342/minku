@@ -21,33 +21,38 @@ class AppRoutes {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case splash:
-        return MaterialPageRoute(builder: (_) => const SplashScreen());
+        return _buildPageRoute(const SplashScreen(), settings);
       case login:
-        return MaterialPageRoute(builder: (_) => const LoginScreen());
+        return _buildPageRoute(const LoginScreen(), settings);
       case dashboard:
-        return MaterialPageRoute(builder: (_) => const DashboardScreen());
+        return _buildPageRoute(const DashboardScreen(), settings);
       case dishDetail:
         final dish = settings.arguments as DishModel;
-        return MaterialPageRoute(
-          builder: (_) => DishDetailScreen(dish: dish),
-        );
+        return _buildPageRoute(DishDetailScreen(dish: dish), settings);
       case cart:
-        return MaterialPageRoute(builder: (_) => const CartScreen());
+        return _buildPageRoute(const CartScreen(), settings);
       case orderStatus:
         final order = settings.arguments as OrderModel;
-        return MaterialPageRoute(
-          builder: (_) => OrderStatusScreen(order: order),
-        );
+        return _buildPageRoute(OrderStatusScreen(order: order), settings);
       case profile:
-        return MaterialPageRoute(builder: (_) => const ProfileScreen());
+        return _buildPageRoute(const ProfileScreen(), settings);
       default:
-        return MaterialPageRoute(
-          builder: (_) => Scaffold(
-            body: Center(
-              child: Text('No route defined for ${settings.name}'),
-            ),
-          ),
-        );
+        return _buildPageRoute(const SplashScreen(), settings);
     }
+  }
+
+  static PageRouteBuilder _buildPageRoute(Widget page, RouteSettings settings) {
+    return PageRouteBuilder(
+      settings: settings,
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(1.0, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.easeInOutCubic;
+        var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        return SlideTransition(position: animation.drive(tween), child: child);
+      },
+      transitionDuration: const Duration(milliseconds: 300),
+    );
   }
 }
